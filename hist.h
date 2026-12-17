@@ -14,7 +14,7 @@
 #include "Input.h"
 #include "Editeur.h"
 #include "Equation.h"
-#include "history.h"
+#include "History.h"
 #include "Tableur.h"
 #include "Cfg.h"
 #include <giac/giac.h>
