@@ -1,0 +1,5 @@
+build/
+.sconsign*
+*.o
+*.a
+*.libcpp
