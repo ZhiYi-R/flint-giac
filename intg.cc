@@ -3865,6 +3865,62 @@ namespace giac {
     return r;
   }
 
+  static bool has_nonintegrable_pole(const gen & f,const gen & x,
+                                     const gen & borne_inf,const gen & borne_sup,
+                                     bool check_endpoints,GIAC_CONTEXT){
+    if (x.type!=_IDNT)
+      return false;
+    bool prev_approx=approx_mode(contextptr);
+    if (prev_approx)
+      approx_mode(false,contextptr);
+    bool ordonne=is_greater(borne_sup,borne_inf,contextptr);
+    bool desordonne=!ordonne && is_greater(borne_inf,borne_sup,contextptr);
+    if (!ordonne && !desordonne){
+      if (prev_approx) approx_mode(true,contextptr);
+      return false;
+    }
+    gen lo=ordonne?borne_inf:borne_sup;
+    gen hi=ordonne?borne_sup:borne_inf;
+    vecteur sp;
+    if ((is_inf(lo) || evalf_double(lo,1,contextptr).type==_DOUBLE_) &&
+        (is_inf(hi) || evalf_double(hi,1,contextptr).type==_DOUBLE_)){
+      gen xval=assumeeval(x,contextptr);
+      giac_assume(symb_and(symb_superieur_egal(x,lo),symb_inferieur_egal(x,hi)),contextptr);
+      sp=protect_find_singularities(f,*x._IDNTptr,2,contextptr);
+      restorepurge(xval,x,contextptr);
+    }
+    else {
+      sp=protect_find_singularities(f,*x._IDNTptr,0,contextptr);
+    }
+    if (ctrl_c || interrupted || is_undef(sp)){
+      if (prev_approx) approx_mode(true,contextptr);
+      return false;
+    }
+    comprim(sp);
+    bool divergent=false;
+    for (unsigned i=0;i<sp.size();++i){
+      if (is_inf(sp[i]))
+        continue;
+      if (is_strictly_greater(sp[i],lo,contextptr) &&
+          is_strictly_greater(hi,sp[i],contextptr)){
+        if (!is_zero(limit(f*(sp[i]-x),*x._IDNTptr,sp[i],0,contextptr))){
+          divergent=true;
+          break;
+        }
+      }
+      else if (check_endpoints && (sp[i]==lo || sp[i]==hi)){
+        int dir=(sp[i]==lo)?1:-1;
+        if (!is_zero(limit(f*(sp[i]-x),*x._IDNTptr,sp[i],dir,contextptr))){
+          divergent=true;
+          break;
+        }
+      }
+    }
+    if (prev_approx)
+      approx_mode(true,contextptr);
+    return divergent;
+  }
+
   gen _integrate_(const gen &args,GIAC_CONTEXT){
 #ifdef LOGINT
     *logptr(contextptr) << gettext("integrate begin") << '\n';
@@ -4224,20 +4280,11 @@ namespace giac {
 	return ck_int_numerically(v0orig,x,aorig,borig,(chsign?-res:res),contextptr); // return chsign?-res:res;
       } // end piecewise
       if (intgab(v[0],x,borne_inf,borne_sup,res,contextptr)){
-	// additional check for singularities in ggb mode
-	if (calc_mode(contextptr)==1 || abs_calc_mode(contextptr)==38){
-	  bool ordonne=is_greater(borne_sup,borne_inf,contextptr);
-	  vecteur sp=protect_find_singularities(v[0],*x._IDNTptr,false,contextptr);
-	  int sps=int(sp.size());
-	  for (int i=0;i<sps;i++){
-	    if ( (ordonne && is_strictly_greater(sp[i],borne_inf,contextptr) && is_strictly_greater(borne_sup,sp[i],contextptr) ) || 
-		 (!ordonne && is_strictly_greater(sp[i],borne_sup,contextptr) && is_strictly_greater(borne_inf,sp[i],contextptr) )
-		 ){
-	      if (!is_zero(limit(v[0]*(sp[i]-x),*x._IDNTptr,sp[i],0,contextptr)))
-		return undef;
-	    }   
-	  }
-	}
+	// Strict integration: reject finite Cauchy principal values across
+	// non-integrable interior poles (order >= 1).
+	if (!is_inf(res) && !is_undef(res) &&
+	    has_nonintegrable_pole(v[0],x,borne_inf,borne_sup,false,contextptr))
+	  return undef;
       	return res;
       }
     }
@@ -4970,6 +5017,9 @@ namespace giac {
       if (!ok)
 	return symbolic(at_integrate,args);
     }
+    if (exactcheck && x.type==_IDNT &&
+        has_nonintegrable_pole(f,x,a,b,true,contextptr))
+      return undef;
     if (is_inf(a) || is_inf(b)){ // change of variables x=tan(t), t=atan(x)
       gen tanx(tan(x,contextptr));
       f=subst(f,x,tanx,false,contextptr)*(1+pow(tanx,2));

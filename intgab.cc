@@ -1115,6 +1115,16 @@ namespace giac {
 	}
 	int ieo=is_even_odd(g,x,contextptr);
 	if (ieo==2){
+	  // Strict improper integration on (-inf, +inf): do not return Cauchy
+	  // Principal Value 0 if tails diverge (e.g. x/(1+x^2)) or interior
+	  // singularities exist (e.g. 1/x).
+	  if (!is_zero(limit(x*g,*x._IDNTptr,plus_inf,-1,contextptr)))
+	    return false;
+	  for (unsigned i=0;i<singu.size();++i){
+	    gen lim=limit(g,*x._IDNTptr,singu[i],0,contextptr);
+	    if (is_inf(lim) || is_undef(lim))
+	      return false;
+	  }
 	  res=0;
 	  return true;
 	}
@@ -1297,13 +1307,52 @@ namespace giac {
       return true;
     }
     if (eo==2){
-#if 0 // set to 1 if you want to check for singularities before returning 0
-      vecteur sp=find_singularities(g,*x._IDNTptr,false,contextptr);
-      for (int i=0;i<sp.size();++i){
-	if (is_greater(sp[i],a,contextptr) && is_greater(b,sp[i],contextptr))
-	  return false;
+      // Strict definite integration: do not return Cauchy Principal Value 0
+      // across non-integrable poles or singularities inside [a, b].
+      bool ordonne=is_greater(b,a,contextptr);
+      bool desordonne=!ordonne && is_greater(a,b,contextptr);
+      gen lo=desordonne?b:a;
+      gen hi=desordonne?a:b;
+      vecteur sp;
+      if ((ordonne || desordonne) &&
+          (is_inf(lo) || evalf_double(lo,1,contextptr).type==_DOUBLE_) &&
+          (is_inf(hi) || evalf_double(hi,1,contextptr).type==_DOUBLE_)){
+        gen xval=assumeeval(x,contextptr);
+        giac_assume(symb_and(symb_superieur_egal(x,lo),symb_inferieur_egal(x,hi)),contextptr);
+        sp=protect_find_singularities(g,*x._IDNTptr,2,contextptr);
+        restorepurge(xval,x,contextptr);
       }
-#endif
+      else {
+        sp=protect_find_singularities(g,*x._IDNTptr,0,contextptr);
+      }
+      if (is_undef(sp))
+        return false;
+      comprim(sp);
+      for (unsigned i=0;i<sp.size();++i){
+        bool in_closed=(!ordonne && !desordonne) ||
+                       (is_greater(sp[i],lo,contextptr) && is_greater(hi,sp[i],contextptr));
+        if (!in_closed)
+          continue;
+        bool in_open=(ordonne || desordonne) &&
+                     is_strictly_greater(sp[i],lo,contextptr) &&
+                     is_strictly_greater(hi,sp[i],contextptr);
+        if (in_open){
+          gen prod_lim=limit(g*(sp[i]-x),*x._IDNTptr,sp[i],0,contextptr);
+          if (!is_zero(prod_lim)){
+            res=undef;
+            return true;
+          }
+          gen lim=limit(g,*x._IDNTptr,sp[i],0,contextptr);
+          if (is_inf(lim) || is_undef(lim))
+            return false;
+        }
+        else {
+          int dir=(ordonne || desordonne)?((sp[i]==lo)?1:((sp[i]==hi)?-1:0)):0;
+          gen lim=limit(g,*x._IDNTptr,sp[i],dir,contextptr);
+          if (is_inf(lim) || is_undef(lim))
+            return false;
+        }
+      }
       res=0;
       return true;
     }
