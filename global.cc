@@ -7604,7 +7604,7 @@ void update_lexer_localization(const std::vector<int> & v,std::map<std::string,s
 #if !defined NSPIRE_NEWLIB || defined KHICAS
 	  res=0;
 	  int pos=int(p.first-builtin_lexer_functions_begin());
-#if defined KHICAS && !defined x86_64
+#if defined KHICAS
 	  const unary_function_ptr * at_val=*builtin_lexer_functions_[pos];
 #else
 	  size_t val=builtin_lexer_functions_[pos];
