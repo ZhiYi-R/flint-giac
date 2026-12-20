@@ -6227,7 +6227,7 @@ namespace giac {
   }
 
   static bool maple2mupad(const gen & args,int in_maple_mode,int out_maple_mode,GIAC_CONTEXT){
-#if defined NSPIRE || defined FXCG || defined GIAC_HAS_STO_38
+#if defined NSPIRE || defined FXCG || defined GIAC_HAS_STO_38 || defined HP39
     return false;
 #else
     if (is_undef(check_secure()))
@@ -8597,7 +8597,7 @@ namespace giac {
     if ( args.type==_STRNG &&  args.subtype==-1) return  args;
 #ifdef KHICAS
     return _ecris(args,contextptr);
-#endif
+#else
     gen tmp=check_secure();
     if (is_undef(tmp)) return tmp;
     if (args.type==_VECT){
@@ -8662,6 +8662,7 @@ namespace giac {
 	inf << *it << ";" << '\n';
     }
     return plus_one;
+#endif // KHICAS
   }
   static const char _write_s []="write";
   static define_unary_function_eval_quoted (__write,&_write,_write_s);
@@ -8724,7 +8725,7 @@ namespace giac {
   define_unary_function_ptr5( at_write16 ,alias_at_write16,&__write16,0,true);
 
   gen _save_history(const gen & args,GIAC_CONTEXT){
-#ifdef NSPIRE
+#if defined NSPIRE || defined HP39
     return 0;
 #else
     if ( args.type==_STRNG &&  args.subtype==-1) return  args;

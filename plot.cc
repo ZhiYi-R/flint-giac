@@ -12125,7 +12125,7 @@ namespace giac {
 
   // Archive cas, geo setup, history_in(contextptr), history_out(contextptr), all variable values
   gen archive_session(bool save_history,const string & s,GIAC_CONTEXT){
-#if defined GIAC_BINARY_ARCHIVE || defined GIAC_HAS_STO_38
+#if defined GIAC_BINARY_ARCHIVE || defined GIAC_HAS_STO_38 || defined HP39
     FILE * f =fopen(s.c_str(),"w");
     fprintf(f,"%s","giac binarch\n");
     gen g(giac_current_status(save_history,contextptr));
@@ -12190,7 +12190,7 @@ namespace giac {
     }
     fclose(f);
     delete [] buf;
-#if defined GIAC_HAS_STO_38
+#if defined GIAC_HAS_STO_38 || defined HP39
     return false;
 #else
 #if defined NSPIRE
@@ -12241,7 +12241,7 @@ namespace giac {
       fclose(f);
       return b;
     }
-#if defined NSPIRE || defined GIAC_HAS_STO_38
+#if defined NSPIRE || defined GIAC_HAS_STO_38 || defined HP39
     return 0;
 #else
     ofstream os(a._STRNGptr->c_str());
@@ -12268,7 +12268,7 @@ namespace giac {
       return res;
     }
     fclose(f);
-#if defined NSPIRE || defined GIAC_HAS_STO_38
+#if defined NSPIRE || defined GIAC_HAS_STO_38 || defined HP39
     return 0;
 #else
     ifstream is(args._STRNGptr->c_str());

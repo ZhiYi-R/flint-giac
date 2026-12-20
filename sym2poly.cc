@@ -4440,7 +4440,7 @@ namespace giac {
   }
 
   void readargs(int ARGC, char *ARGV[],vecteur & args,GIAC_CONTEXT){
-#ifdef FXCG
+#if defined(FXCG) || defined(HP39)
     return;
 #else
     // first initialize random generator for factorizations

@@ -1162,7 +1162,7 @@ namespace giac {
     }
     // look in current directory for a value
     if ( secure_run || (!variables_are_files(contextptr)) 
-#if !defined __MINGW_H && !defined NSPIRE && !defined FXCG
+#if !defined __MINGW_H && !defined NSPIRE && !defined FXCG && !defined HP39
 	 || (access((name()+string(cas_suffixe)).c_str(),R_OK))
 #endif
 	 ){
@@ -1171,7 +1171,7 @@ namespace giac {
 	evaled.subtype=_GLOBAL__EVAL;
       return true;
     }
-#if !defined NSPIRE && !defined FXCG && !defined GIAC_HAS_STO_38
+#if !defined NSPIRE && !defined FXCG && !defined GIAC_HAS_STO_38 && !defined HP39
     // set current value
     ifstream inf((name()+string(cas_suffixe)).c_str());
     evaled=read1arg_from_stream(inf,contextptr);

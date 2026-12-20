@@ -18270,6 +18270,10 @@ namespace giac {
 
   // csv2gen(filename,sep,nl,decsep,eof[,string])
   gen _csv2gen(const gen & g,GIAC_CONTEXT){
+#ifdef HP39
+    (void)g; (void)contextptr;
+    return gensizeerr("Not available");
+#else
     if ( g.type==_STRNG && g.subtype==-1) return  g;
     char sep(';'),nl('\n'),eof(0),decsep(',');
     gen tmp,gs;
@@ -18347,6 +18351,7 @@ namespace giac {
 	csv_guess(file.c_str(),file.size(),sep,nl,decsep);
       return csv2gen(i,sep,nl,decsep,eof,contextptr);
     }
+#endif
   }
   static const char _csv2gen_s []="csv2gen";
   static define_unary_function_eval (__csv2gen,&_csv2gen,_csv2gen_s);

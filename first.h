@@ -105,6 +105,29 @@ typedef unsigned pid_t;
 double lgamma(double);
 #else // FXCG
 
+#ifdef HP39
+#include <iosfwd>
+struct Bidon {
+  int i;
+  Bidon(int i_ = 0) : i(i_) {}
+  void flush() {}
+  operator bool() const { return false; }
+  bool fail() const { return true; }
+  bool eof() const { return true; }
+  bool good() const { return false; }
+  Bidon& get(char&) { return *this; }
+  Bidon& getline(char* buf, int n, char = '\n') { if (buf && n > 0) buf[0] = 0; return *this; }
+};
+template<class T> inline Bidon operator<<(Bidon b, const T&) { return b; }
+inline Bidon operator<<(Bidon b, const char*) { return b; }
+inline Bidon operator<<(Bidon b, std::ostream& (*)(std::ostream&)) { return b; }
+template<class T> inline Bidon operator>>(Bidon b, T&) { return b; }
+#define CIN  Bidon(0)
+#define COUT Bidon(0)
+#define CERR Bidon(0)
+#define CLOCK clock
+#define CLOCK_T clock_t
+#else // HP39
 #ifdef NSPIRE
 #define clock() 0
 #undef HAVE_LIBDL
@@ -134,6 +157,7 @@ extern "C" void glcontext(int);
 #endif // MS_SMART
 #endif // EMCC
 #endif // NSPIRE
+#endif // HP39
 #endif // FXCG
 
 #ifdef __sparc__
