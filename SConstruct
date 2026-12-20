@@ -1,5 +1,5 @@
 # -*- mode: python; coding: utf-8 -*-
-"""KhiCAS / Giac pruned 40-file CAS core (HP39GII fork) standalone SCons build."""
+"""FlintOS pruned headless 40-file Giac CAS core standalone SCons build."""
 
 import os
 
